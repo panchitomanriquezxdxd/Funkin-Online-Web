@@ -1,0 +1,8 @@
+[submodule "assets"]
+	path = assets
+	url = https://github.com/panchitomanriquezxdxd/funkin.assetsopti
+	branch = optimizar-assets
+[submodule "art"]
+	path = art
+	url = https://github.com/FunkinCrew/Funkin.art
+	shallow = true
