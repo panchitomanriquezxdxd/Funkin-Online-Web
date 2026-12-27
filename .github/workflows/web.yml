@@ -34,7 +34,8 @@ jobs:
           sudo apt-get install -y g++ libx11-dev libxi-dev libxext-dev libxinerama-dev libxrandr-dev libxcursor-dev \
             libxss-dev libxtst-dev libxfixes-dev libgl1-mesa-dev libglu1-mesa-dev libasound2-dev libpulse-dev \
             libdbus-1-dev libdrm-dev libgbm-dev libxkbcommon-dev libudev-dev uuid-dev \
-            libwayland-dev wayland-protocols libdecor-0-dev
+            libwayland-dev wayland-protocols libdecor-0-dev \
+            libpipewire-0.3-dev libegl1-mesa-dev libgles2-mesa-dev
 
       - name: Haxe libraries
         run: |
