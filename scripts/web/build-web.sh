@@ -11,7 +11,7 @@ haxelib run lime build html5 -DWEB_MOBILE "$@"
 cp "$out/Funkin.js" "$tmp/Funkin-mobile.js"
 
 haxelib run lime build html5 "$@"
-cp "$tmp/Funkin-mobile.js" scripts/web/device.js scripts/web/mods.js scripts/web/fullscreen.js "$out/"
+cp "$tmp/Funkin-mobile.js" scripts/web/device.js scripts/web/mods.js scripts/web/fullscreen.js scripts/web/mods.html "$out/"
 
 script='<script type="text/javascript" src="./Funkin.js"></script>'
 grep -qF "$script" "$out/index.html" || { echo "index.html changed: Funkin.js tag not found" >&2; exit 1; }

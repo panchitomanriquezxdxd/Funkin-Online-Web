@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mods</title>
+  <style>
+    body { margin: 0; padding: 24px 16px; background: #111; color: #fff; font: 16px monospace; text-align: center; }
+    button { display: block; width: min(90vw, 320px); margin: 12px auto; padding: 14px; font: bold 16px monospace;
+      color: #fff; border: 2px solid #fff; border-radius: 8px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Mods</h1>
+  <p>Guarda aquí tus mods (.zip) y luego vuelve al juego.</p>
+  <button type="button" style="background:#1f7a3a" onclick="fnfMods.save()">Guardar mod</button>
+  <button type="button" style="background:#a22" onclick="fnfMods.remove()">Quitar mod</button>
+  <button type="button" style="background:#444" onclick="location.href='./'">Volver al juego</button>
+  <script src="./mods.js"></script>
+</body>
+</html>

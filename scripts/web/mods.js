@@ -32,14 +32,23 @@
 
   // ---------- zip ----------
 
-  async function unzip(buffer) {
-    var view = new DataView(buffer);
-    var end = buffer.byteLength - 22;
-    while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end--;
+  // Reads the zip in pieces: a whole mod in memory can be more than a phone has.
+  async function bytes(file, start, length) {
+    return new DataView(await file.slice(start, start + length).arrayBuffer());
+  }
+
+  async function unzip(file) {
+    // The end record is in the last 64 KB (it can be followed by a comment).
+    var tail = await bytes(file, Math.max(0, file.size - 65557), 65557);
+    var end = tail.byteLength - 22;
+    while (end >= 0 && tail.getUint32(end, true) !== 0x06054b50) end--;
     if (end < 0) throw new Error("No es un archivo .zip válido.");
-    var count = view.getUint16(end + 10, true);
-    var at = view.getUint32(end + 16, true);
-    if (count === 0xffff || at === 0xffffffff) throw new Error("El .zip es demasiado grande (ZIP64).");
+    var count = tail.getUint16(end + 10, true);
+    var length = tail.getUint32(end + 12, true);
+    var offset = tail.getUint32(end + 16, true);
+    if (count === 0xffff || offset === 0xffffffff) throw new Error("El .zip es demasiado grande (ZIP64).");
+    var view = await bytes(file, offset, length);
+    var at = 0;
     var entries = [];
     for (var i = 0; i < count; i++) {
       var method = view.getUint16(at + 10, true);
@@ -47,25 +56,26 @@
       var nameLength = view.getUint16(at + 28, true);
       var skip = view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
       var local = view.getUint32(at + 42, true);
-      var name = new TextDecoder().decode(new Uint8Array(buffer, at + 46, nameLength)).replace(/\\/g, "/");
+      var name = new TextDecoder().decode(new Uint8Array(view.buffer, at + 46, nameLength)).replace(/\\/g, "/");
       at += 46 + nameLength + skip;
       if (name.endsWith("/") || name.startsWith("__MACOSX/") || name.split("/").indexOf("..") !== -1) continue;
-      var start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
-      entries.push({ name: name, method: method, raw: new Uint8Array(buffer, start, size) });
+      var header = await bytes(file, local, 30);
+      var start = local + 30 + header.getUint16(26, true) + header.getUint16(28, true);
+      entries.push({ name: name, method: method, raw: file.slice(start, start + size) });
     }
     return entries;
   }
 
   async function content(entry) {
-    if (entry.method === 0) return entry.raw.slice();
+    if (entry.method === 0) return new Uint8Array(await entry.raw.arrayBuffer());
     if (entry.method !== 8) throw new Error("Compresión no soportada en " + entry.name);
-    var stream = new Blob([entry.raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    var stream = entry.raw.stream().pipeThrough(new DecompressionStream("deflate-raw"));
     return new Uint8Array(await new Response(stream).arrayBuffer());
   }
 
   // A zip can hold one mod (with or without its folder) or several.
   async function readMods(file) {
-    var entries = await unzip(await file.arrayBuffer());
+    var entries = await unzip(file);
     var roots = entries
       .filter(function (e) { return /(^|\/)_polymod_meta\.json$/.test(e.name); })
       .map(function (e) { return e.name.slice(0, -"_polymod_meta.json".length); })
@@ -158,8 +168,8 @@
         for (var mod of mods) await store("readwrite", function (s) { return s.put(mod); });
         if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
         wait.close();
-        message("Mod guardado", mods.map(function (m) { return m.title; }).join("\n") + "\n\nEl juego se recargará.",
-          function () { location.reload(); });
+        message("Mod guardado", mods.map(function (m) { return m.title; }).join("\n") +
+          (window.lime ? "\n\nEl juego se recargará." : ""), function () { if (window.lime) location.reload(); });
       } catch (e) {
         wait.close();
         message("No se pudo guardar", (e && e.message) || String(e));
@@ -192,14 +202,18 @@
       if (!visible) return;
       box = isolate(element("div", "position:fixed;left:12px;bottom:12px;z-index:20;display:flex;gap:10px"));
       box.id = "fnf-mod-buttons";
-      box.appendChild(button("Guardar mod", "#1f7a3a", saveMod));
+      // Saved from a page without the game, so phones have the memory to unpack the mod.
+      box.appendChild(button("Guardar mod", "#1f7a3a", function () { location.href = "./mods.html"; }));
       box.appendChild(button("Quitar mod", "#a22", removeMod));
       document.body.appendChild(box);
     }
     box.style.display = visible ? "flex" : "none";
   }
 
-  window.fnfMods = { showButtons: showButtons };
+  window.fnfMods = { showButtons: showButtons, save: saveMod, remove: removeMod };
+
+  // mods.html uses this file without the game.
+  if (!window.lime) return;
 
   // Start the game once the saved mods are read.
   var embed = window.lime.embed;
