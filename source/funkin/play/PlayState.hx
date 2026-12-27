@@ -717,7 +717,8 @@ class PlayState extends MusicBeatSubState
    * The threshold for resyncing the song.
    * If the vocals deviate from the instrumental by more than this amount, then `resyncVocals()` will be called.
    */
-  static final RESYNC_THRESHOLD:Float = 40;
+  // Browsers stutter more, and each resync restarts the audio, which makes a lag spike worse.
+  static final RESYNC_THRESHOLD:Float = #if html5 100 #else 40 #end;
 
   /**
    * The threshold for how much the conductor lerp can drift from the music.

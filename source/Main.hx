@@ -187,6 +187,14 @@ class Main extends Sprite
 
     addChild(game);
 
+    #if html5
+    // The "full screen" button (scripts/web/fullscreen.js) stays out of the way during songs.
+    FlxG.signals.postStateSwitch.add(() -> {
+      final playing:Bool = Std.isOfType(FlxG.state, funkin.play.PlayState);
+      js.Syntax.code('window.fnfFullscreen && window.fnfFullscreen.playing({0})', playing);
+    });
+    #end
+
     #if FEATURE_DEBUG_FUNCTIONS
     #if !FLX_NO_DEBUG game.debugger.interaction.addTool(new funkin.util.TrackerToolButtonUtil()); #end
     funkin.util.macro.ConsoleMacro.init();

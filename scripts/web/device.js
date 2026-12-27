@@ -23,4 +23,5 @@
   }
   document.write('<script src="./' + (mode === "movil" ? "Funkin-mobile.js" : "Funkin.js") + '"><\/script>');
   document.write('<script src="./mods.js"><\/script>');
+  document.write('<script src="./fullscreen.js"><\/script>');
 })();
