@@ -148,8 +148,13 @@ class Project extends HXProject
 
   /**
    * Asset path globs to exclude on web platforms.
+   *
+   * The web preloader decodes every sound of the default library into memory, and phone browsers
+   * close the tab when they run out (often on reload). So long sounds which can be left out are:
+   * `527474.mp3` is an 11 minute Freeplay TV cartoon (about 250 MB decoded), the other cartoons stay.
+   * `chartEditorLoop.mp3` is only played by the editors, which web builds do not have.
    */
-  static final EXCLUDE_ASSETS_WEB:Array<String> = ["*.ogg"];
+  static final EXCLUDE_ASSETS_WEB:Array<String> = ["*.ogg", "527474.mp3", "chartEditorLoop.mp3"];
 
   /**
    * Asset path globs to exclude on native platforms.
