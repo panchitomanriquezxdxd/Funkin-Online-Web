@@ -1,0 +1,68 @@
+import funkin.modding.module.Module;
+import funkin.modding.module.ModuleHandler;
+import funkin.ui.ScriptedMusicBeatState;
+import funkin.ui.options.OptionsState;
+import funkin.ui.mainmenu.MainMenuState;
+import funkin.util.TouchUtil;
+import flixel.text.FlxText;
+
+class ModMenuPortModule extends Module
+{
+  var button = null;
+  var buttonState = null;
+
+  public function new()
+  {
+    super('ModMenuPort');
+  }
+
+  // Se revisa en cada cuadro para no depender del momento en que cambia la pantalla.
+  override function onUpdate(event)
+  {
+    super.onUpdate(event);
+
+    if (Std.isOfType(FlxG.state, OptionsState)) addOptionsItem();
+    else if (Std.isOfType(FlxG.state, MainMenuState)) updateMainButton();
+  }
+
+  function addOptionsItem()
+  {
+    var codex = FlxG.state.optionsCodex;
+    if (codex == null) return;
+    var page = codex.pages.get('options');
+    if (page == null || page.items == null) return;
+
+    for (item in page.items.members)
+      if (item != null && item.name == 'MOD MENU') return; // ya esta puesto
+
+    page.createItem('MOD MENU', function()
+    {
+      openModMenu();
+    });
+  }
+
+  function updateMainButton()
+  {
+    if (FlxG.state.subState != null) return;
+
+    if (button == null || buttonState != FlxG.state)
+    {
+      button = new FlxText(40, 30, 0, 'MOD MENU [M]');
+      button.setFormat(Paths.font('vcr.ttf'), 32, 0xFFFFFFFF, 'left');
+      button.scrollFactor.set(0, 0);
+      button.zIndex = 100000;
+      buttonState = FlxG.state;
+      FlxG.state.add(button);
+    }
+
+    var tapped = TouchUtil.justPressed && TouchUtil.overlaps(button, FlxG.camera);
+    if (tapped || FlxG.keys.justPressed.M) openModMenu();
+  }
+
+  function openModMenu()
+  {
+    button = null;
+    buttonState = null;
+    FlxG.switchState(ScriptedMusicBeatState.scriptInit('ModMenuPortState'));
+  }
+}

@@ -56,7 +56,7 @@ import openfl.display.BitmapData;
  * friends, boxIn, boxOut and the wires were drawn at the concept picture size (2392x1080)
  * and are shrunk to 2/3 in code (homeImgPx).
  */
-class FNFOnline extends funkin.modding.module.Module
+class FNFOnline extends Module
 {
   // ===================================================================
   // The online server everyone connects to (hosted on Render).

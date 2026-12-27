@@ -1,16 +1,16 @@
-# Builds the web version (PC + phone). Publishing to GitHub Pages is manual:
-# Actions > Web > Run workflow > publicar. Needs Settings > Pages > Source: "GitHub Actions".
+# Builds the web version (PC + phone) and publishes it to GitHub Pages from the
+# web-multijugador branch. Needs Settings > Pages > Source: "GitHub Actions".
 name: Web
 
 on:
   push:
     branches: [main, web-multijugador]
   workflow_dispatch:
-    inputs:
-      publicar:
-        description: 'Publish to GitHub Pages'
-        type: boolean
-        default: false
+
+# A newer push replaces the build of an older one.
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -59,7 +59,7 @@ jobs:
           path: export/release/html5/bin
 
   publish:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publicar }}
+    if: ${{ github.ref == 'refs/heads/web-multijugador' }}
     needs: build
     runs-on: ubuntu-24.04
     permissions:

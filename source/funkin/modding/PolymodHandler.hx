@@ -100,7 +100,7 @@ class PolymodHandler
     createModRoot();
     #end
     trace('Initializing Polymod (using all mods)...');
-    loadModsByDir(getAllModDirs());
+    loadModsByDir(#if html5 WebMods.loadOrder(getAllModDirs()) #else getAllModDirs() #end);
   }
 
   /**
@@ -179,7 +179,7 @@ class PolymodHandler
 
       // Parse hxc files and register the scripted classes in them.
       useScriptedClasses: true,
-      loadScriptsAsync: #if html5 true #else false #end,
+      loadScriptsAsync: false,
     });
 
     if (loadedModList == null)
@@ -200,7 +200,7 @@ class PolymodHandler
 
     #if html5
     // After `Polymod.init`, which clears the scripted classes.
-    if (dirs.indexOf('FNFOnline') != -1) registerBuiltInWebScripts();
+    WebMods.preloadImages(dirs);
     #end
 
     loadedModIds = [];
@@ -258,42 +258,10 @@ class PolymodHandler
       autoScan: true
     });
     #if html5
-    addBuiltInWebMods(fileSystem);
+    WebMods.addFiles(fileSystem);
     #end
     return fileSystem;
   }
-
-  #if html5
-  /**
-   * Polymod's asynchronous script loading (used on web) never picks up scripts that only exist
-   * in the in-memory file system, so the bundled mod scripts are registered directly.
-   * They skip Polymod's import validation, so they must `extend` classes by their full name.
-   */
-  static function registerBuiltInWebScripts():Void
-  {
-    for (name in haxe.Resource.listNames())
-    {
-      if (!StringTools.startsWith(name, 'webmod:') || !StringTools.endsWith(name, '.hxc')) continue;
-      @:privateAccess
-      polymod.hscript._internal.PolymodScriptClass.registerScriptClassByString(haxe.Resource.getString(name));
-    }
-  }
-
-  /**
-   * The browser has no mods folder, so mods bundled with the web build (as Haxe resources,
-   * see `project.hxp`) are copied into Polymod's in-memory file system.
-   */
-  static function addBuiltInWebMods(fileSystem:ZipFileSystem):Void
-  {
-    final prefix:String = 'webmod:';
-    for (name in haxe.Resource.listNames())
-    {
-      if (!StringTools.startsWith(name, prefix)) continue;
-      final data = haxe.Resource.getBytes(name);
-      if (data != null) fileSystem.addFileBytes('$MOD_FOLDER/${name.substr(prefix.length)}', data);
-    }
-  }
-  #end
 
   static function buildImports():Void
   {
@@ -312,6 +280,10 @@ class PolymodHandler
     }
 
     // `lime.utils.Assets` literally just has a private `resolveClass` function for some reason? so we replace it with our own.
+    #if html5
+    Polymod.addImportAlias('haxe.Json', funkin.modding.WebJson);
+    #end
+
     Polymod.addImportAlias('lime.utils.Assets', funkin.Assets);
     Polymod.addImportAlias('openfl.utils.Assets', funkin.Assets);
 

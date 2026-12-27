@@ -22,4 +22,5 @@
     document.write('<style>#openfl-content,canvas{touch-action:none;-webkit-user-select:none;user-select:none}</style>');
   }
   document.write('<script src="./' + (mode === "movil" ? "Funkin-mobile.js" : "Funkin.js") + '"><\/script>');
+  document.write('<script src="./mods.js"><\/script>');
 })();

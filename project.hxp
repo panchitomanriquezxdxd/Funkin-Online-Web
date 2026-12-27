@@ -1486,17 +1486,37 @@ class Project extends HXProject
 
     if (!FEATURE_STAGE_EDITOR.isEnabled(this)) removeAssetPath('assets/preload/data/ui/stage-editor', "default");
 
-    // Web multiplayer: the FNF Online mod is built into web builds, since the browser has no mods folder.
-    // Its script is loaded by PolymodHandler; images, music and fonts become normal game assets.
+    // Mods built into web builds, since the browser has no mods folder: FNF Online (multiplayer)
+    // and Mod Menu Port (to enable mods and save your own). Their metadata and scripts are read by
+    // funkin.modding.WebMods; images, sounds, music and fonts become normal game assets.
     if (isWeb())
     {
       final modExclude:Array<String> = exclude.concat(["*.astc"]);
-      addAssetPath("web_mods/FNFOnline/images", "assets/images", "default", ["*"], modExclude, shouldEmbed);
-      addAssetPath("web_mods/FNFOnline/music", "assets/music", "default", ["*"], modExclude, shouldEmbed);
-      addAssetPath("web_mods/FNFOnline/fonts", "assets/fonts", "default", ["*"], modExclude, true);
-      addHaxeFlag("--resource web_mods/FNFOnline/_polymod_meta.json@webmod:FNFOnline/_polymod_meta.json");
-      addHaxeFlag("--resource web_mods/FNFOnline/_polymod_icon.png@webmod:FNFOnline/_polymod_icon.png");
-      addHaxeFlag("--resource web_mods/FNFOnline/scripts/modules/FNFOnline.hxc@webmod:FNFOnline/scripts/modules/FNFOnline.hxc");
+      // Without this Polymod cannot replace game files on web (see the macro).
+      addHaxeMacro("addMetadata('@:build(funkin.util.macro.PolymodWebFix.build())', 'polymod.util.Util')");
+
+      for (mod in ["FNFOnline", "ModMenuPort"])
+      {
+        for (folder in ["images", "sounds", "music", "fonts"])
+        {
+          if (sys.FileSystem.exists('web_mods/$mod/$folder'))
+          {
+            addAssetPath('web_mods/$mod/$folder', 'assets/$folder', "default", ["*"], modExclude, folder == "fonts" ? true : shouldEmbed);
+          }
+        }
+      }
+      for (file in [
+        "FNFOnline/_polymod_meta.json",
+        "FNFOnline/_polymod_icon.png",
+        "FNFOnline/scripts/modules/FNFOnline.hxc",
+        "ModMenuPort/_polymod_meta.json",
+        "ModMenuPort/_polymod_icon.png",
+        "ModMenuPort/scripts/ModMenuPortModule.hxc",
+        "ModMenuPort/scripts/ModMenuPortState.hxc"
+      ])
+      {
+        addHaxeFlag('--resource web_mods/$file@webmod:$file');
+      }
     }
 
     // Font assets

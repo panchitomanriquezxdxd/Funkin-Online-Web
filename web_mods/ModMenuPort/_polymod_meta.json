@@ -1,0 +1,8 @@
+{
+  "title": "Mod Menu Port",
+  "description": "Menu de mods de preview/public-playtest portado a script para V-Slice 0.8.7. Se abre desde el menu principal o desde Options > MOD MENU.",
+  "contributors": [{ "name": "The Funkin' Crew Inc. (arte y diseno original)" }],
+  "api_version": "0.8.0",
+  "mod_version": "1.0.3",
+  "license": "Apache-2.0"
+}

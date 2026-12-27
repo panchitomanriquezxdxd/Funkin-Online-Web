@@ -1,0 +1,835 @@
+import funkin.ui.MusicBeatState;
+import funkin.ui.mainmenu.MainMenuState;
+import funkin.graphics.FunkinSprite;
+import funkin.audio.FunkinSound;
+import funkin.modding.PolymodHandler;
+import funkin.modding.WebMods;
+import funkin.util.TouchUtil;
+import flixel.FlxSprite;
+import flixel.text.FlxText;
+import flixel.tweens.FlxTween;
+import flixel.addons.display.FlxRuntimeShader;
+
+class ModMenuPortState extends MusicBeatState
+{
+  var ROWS = 5;
+  var ROW_H = 74;
+
+  var disabledMods = [];
+  var enabledMods = []; // arriba = mayor prioridad
+
+  var column = 0; // 0 desactivados, 1 activados, 2 volver, 3 listo, (sin abrir carpeta en web)
+  var index = 0;
+  var scroll = [0, 0];
+
+  var boxes = [];
+  var rows = [[], []];
+  var titles = [];
+  var modsBackButton;
+  var doneButton;
+  var status;
+
+  var carBattery;
+  var gfWire;
+  var bgWires;
+  var wiresBottom;
+  var wiresTop;
+  var bf;
+  var gf;
+  var bfId = '';
+  var gfId = '';
+  var smokeBF;
+  var smokeGF;
+  var smokeCloud;
+  var sparks;
+  var blackFlash;
+
+  var phase = 0; // 0 menu, 1 descarga, 2 apagon, 3 humeante, 4 saliendo
+  var timer = 0.0;
+  var blink = 3.0;
+  var sparkWait = 10.0;
+  var lastSpark = -1;
+  var soundWait = 7.0;
+  var crispyPlayed = false;
+
+  var holding = false;
+  var dragging = false;
+  var reordering = false;
+  var startX = 0.0;
+  var startY = 0.0;
+  var lastY = 0.0;
+  var holdTime = 0.0;
+  var touchColumn = -1;
+  var touchRow = -1;
+
+  var ambientSounds = [
+    '1_horse', '3_moo', '60_knocking', '60_scream', '200_roar1', '200_roar2', '200_roar3', '200_sob1', '200_sob2', '200_sob3',
+    '400_creaking', '400_creaking2', '400_dragging', '400_moaning', '400_moaning2', '400_pulley1', '400_pulley2', '400_pulley3', '400_slam',
+    '600_beep1', '600_beep2', '600_beep3', '600_beep4', '600_beep5', '600_beep6', '600_beep7', '600_beep8', '600_chains1', '600_chains2', '600_chains3'
+  ];
+
+  public function new()
+  {
+    super();
+  }
+
+  override function create()
+  {
+    super.create();
+
+    loadModLists();
+
+    var bg = new FunkinSprite(0, 0).loadTexture('ui/mods/bg');
+    bg.scale.set(0.66, 0.67);
+    bg.updateHitbox();
+    bg.screenCenter();
+    add(bg);
+
+    var topText = new FunkinSprite(0, FlxG.height * 0.035).loadTexture('ui/mods/top-text');
+    topText.scale.set(0.66, 0.67);
+    topText.updateHitbox();
+    topText.x = (FlxG.width - topText.width) / 2;
+    add(topText);
+
+    var left = FlxG.width * 0.047;
+    for (i in 0...2)
+    {
+      var box = new FunkinSprite(left, FlxG.height * 0.19).loadTexture('ui/mods/box');
+      box.scale.set(0.64, 0.67);
+      box.updateHitbox();
+      add(box);
+      boxes.push(box);
+      left = box.x + box.width + 35;
+    }
+
+    var help = makeText(boxes[0].x, FlxG.height * 0.13, boxes[0].width + boxes[1].width + 35, 20, 'center');
+    help.text = 'Toca un mod para moverlo. Mantener y arrastrar para ordenar';
+    add(help);
+
+    for (i in 0...2)
+    {
+      var title = makeText(boxes[i].x, boxes[i].y + 16, boxes[i].width, 28, 'center');
+      add(title);
+      titles.push(title);
+
+      for (r in 0...ROWS)
+      {
+        var y = boxes[i].y + 68 + r * ROW_H;
+        var highlight = new FlxSprite(boxes[i].x + 12, y).makeGraphic(Std.int(boxes[i].width - 24), ROW_H - 8, 0xFFFFFFFF);
+        var icon = new FlxSprite(boxes[i].x + 20, y + 5);
+        var label = makeText(boxes[i].x + 90, y + 14, boxes[i].width - 108, 22, 'left');
+        add(highlight);
+        add(icon);
+        add(label);
+        rows[i].push({highlight: highlight, icon: icon, label: label});
+      }
+    }
+
+    buildScene();
+
+    modsBackButton = new FunkinSprite(10, topText.y - 20).loadTextureAtlas('ui/mods/back-arrow');
+    modsBackButton.scale.set(0.7, 0.7);
+    modsBackButton.updateHitbox();
+    modsBackButton.anim.addByFrameLabel('idle', 'default', 24, true);
+    modsBackButton.anim.addByFrameLabel('hover', 'highlighted', 24, true);
+    modsBackButton.animation.play('idle');
+    add(modsBackButton);
+
+    doneButton = new FunkinSprite(carBattery.x - 100, FlxG.height * 0.87).loadTexture('ui/mods/done');
+    doneButton.scale.set(0.65, 0.65);
+    doneButton.updateHitbox();
+    add(doneButton);
+
+    status = makeText(0, FlxG.height - 24, FlxG.width, 16, 'center');
+    add(status);
+
+    FunkinSound.playMusic('mod-menu-ambience', {startingVolume: 0.0, overrideExisting: true, restartTrack: true, loop: true});
+    if (FlxG.sound.music != null) FlxG.sound.music.fadeIn(4, 0, 1);
+
+    column = disabledMods.length > 0 ? 0 : 1;
+    refreshList();
+
+    // Botones GUARDAR MOD y QUITAR MOD (HTML).
+    WebMods.showButtons(true);
+  }
+
+  function makeText(x, y, width, size, align)
+  {
+    var text = new FlxText(x, y, width, '');
+    text.setFormat(Paths.font('vcr.ttf'), size, 0xFFFFFFFF, align);
+    return text;
+  }
+
+  function play(name)
+  {
+    FunkinSound.playOnce(Paths.sound(name));
+  }
+
+  // ---------- LISTAS ----------
+
+  function loadModLists()
+  {
+    var all = PolymodHandler.getAllMods();
+    var byDir = [];
+    // Los mods incluidos en la web (FNF Online y este menu) siempre estan activos.
+    for (mod in all)
+      if (!WebMods.isBuiltIn(mod.dirName)) byDir.push(mod);
+
+    var saved = PolymodHandler.loadedModDirs;
+
+    disabledMods = [];
+    enabledMods = [];
+
+    for (dir in saved)
+      for (mod in byDir)
+        if (mod.dirName == dir) enabledMods.unshift(mod);
+
+    for (mod in byDir)
+      if (enabledMods.indexOf(mod) == -1) disabledMods.push(mod);
+  }
+
+  function listOf(col)
+  {
+    return col == 0 ? disabledMods : enabledMods;
+  }
+
+  // En la columna de activados, la ultima fila es el juego base.
+  function countOf(col)
+  {
+    return col == 0 ? disabledMods.length : enabledMods.length + 1;
+  }
+
+  function setIcon(sprite, mod)
+  {
+    var icon = mod == null ? null : WebMods.getIcon(mod.dirName);
+    if (icon != null) sprite.loadGraphic(icon);
+    else
+      sprite.loadGraphic(Paths.image(mod == null ? 'ui/mods/base-icon' : 'ui/mods/fallback-icon'));
+    sprite.setGraphicSize(56, 56);
+    sprite.updateHitbox();
+  }
+
+  function refreshList()
+  {
+    if (column < 2)
+    {
+      var count = countOf(column);
+      if (index >= count) index = count - 1;
+      if (index < 0) index = 0;
+      if (index < scroll[column]) scroll[column] = index;
+      if (index >= scroll[column] + ROWS) scroll[column] = index - ROWS + 1;
+    }
+
+    for (col in 0...2)
+    {
+      var list = listOf(col);
+      var count = countOf(col);
+      var maxScroll = count > ROWS ? count - ROWS : 0;
+      if (scroll[col] > maxScroll) scroll[col] = maxScroll;
+      if (scroll[col] < 0) scroll[col] = 0;
+
+      titles[col].text = col == 0 ? 'DESACTIVADOS (' + list.length + ')' : 'ACTIVADOS (' + list.length + ')';
+
+      for (r in 0...ROWS)
+      {
+        var i = r + scroll[col];
+        var row = rows[col][r];
+        var used = i < count;
+        row.highlight.visible = used;
+        row.icon.visible = used;
+        row.label.visible = used;
+        if (!used) continue;
+
+        var mod = i < list.length ? list[i] : null;
+        row.label.text = mod == null ? 'Juego base' : mod.title;
+        if (row.label.text.length > 21) row.label.text = row.label.text.substr(0, 20) + '.';
+        setIcon(row.icon, mod);
+        row.highlight.alpha = (column == col && index == i) ? 0.35 : 0.06;
+      }
+    }
+
+    modsBackButton.animation.play(column == 2 ? 'hover' : 'idle');
+    doneButton.loadTexture(column == 3 ? 'ui/mods/done-highlighted' : 'ui/mods/done');
+    doneButton.updateHitbox();
+
+    var list = column < 2 ? listOf(column) : [];
+    status.text = (column < 2 && index < list.length && list[index].description != null) ? list[index].description.split('\n')[0] : 'ENTER mover | CTRL + flechas ordenar';
+  }
+
+  function moveMod(col, i)
+  {
+    var from = listOf(col);
+    if (i < 0 || i >= from.length) return;
+
+    var mod = from[i];
+    from.remove(mod);
+    if (col == 0) enabledMods.unshift(mod);
+    else
+      disabledMods.push(mod);
+
+    play('scrollMenu');
+    refreshList();
+  }
+
+  function reorder(i, delta)
+  {
+    var other = i + delta;
+    if (i < 0 || i >= enabledMods.length || other < 0 || other >= enabledMods.length) return false;
+
+    var mod = enabledMods[i];
+    enabledMods[i] = enabledMods[other];
+    enabledMods[other] = mod;
+    index = other;
+    play('scrollMenu');
+    refreshList();
+    return true;
+  }
+
+  // ---------- ESCENA ----------
+
+  function atlas(x, y, path, stageMatrix, renderTexture)
+  {
+    var sprite = new FunkinSprite(x, y);
+    sprite.loadTextureAtlas(path, '', {applyStageMatrix: stageMatrix, useRenderTexture: renderTexture});
+    return sprite;
+  }
+
+  function wires(x, y, path, hasPinhead)
+  {
+    var sprite = atlas(x, y, path, false, false);
+    sprite.anim.addByFrameLabel('idle', 'idle', 24, true);
+    if (hasPinhead) sprite.anim.addByFrameLabel('idle-pinhead', 'idle pinhead', 24, true);
+    sprite.anim.addByFrameLabel('shock', 'shock', 24, true);
+    sprite.anim.addByFrameLabel('end', 'end', 24, false);
+    sprite.animation.play('idle');
+    sprite.scale.set(0.7, 0.7);
+    sprite.updateHitbox();
+    return sprite;
+  }
+
+  function smoke(character)
+  {
+    var sprite = new FunkinSprite(character.x + 70, character.y - 180).loadSparrow('ui/mods/smoke');
+    sprite.animation.addByPrefix('idle', 'retry_smoke', 24, true);
+    sprite.animation.play('idle');
+    sprite.scale.set(0.5, 0.5);
+    sprite.updateHitbox();
+    sprite.alpha = 0.67;
+    sprite.visible = false;
+    return sprite;
+  }
+
+  function offsetsOf(id)
+  {
+    if (id == 'gf') return [7, -200];
+    if (id == 'pinhead') return [22, -53];
+    return [0, 0];
+  }
+
+  function makeCharacter(id, x, y)
+  {
+    var off = offsetsOf(id);
+    var sprite = atlas(x + off[0], y + off[1], 'ui/mods/characters/' + id, false, false);
+    sprite.anim.addByFrameLabel('idle', 'idle', 24, false);
+    sprite.anim.addByFrameLabel('electrocuted', 'electrocuted', 24, true);
+    if (id != 'pinhead')
+    {
+      sprite.anim.addByFrameLabel('crispy', 'crispy', 24, false);
+      sprite.anim.addByFrameLabel('crispy-loop', 'crispy loop', 24, true);
+    }
+    sprite.scale.set(0.7, 0.7);
+    sprite.animation.play('idle');
+
+    if (id == 'pinhead') sprite.shader = pinheadShader();
+    return sprite;
+  }
+
+  function pinheadShader()
+  {
+    var shader = new FlxRuntimeShader('
+      #pragma header
+      uniform vec3 uReplaceColor;
+      void main()
+      {
+        vec4 color = flixel_texture2D(bitmap, openfl_TextureCoordv);
+        if (color.a > 0.0 && distance(color.rgb / color.a, vec3(0.0, 1.0, 0.04)) < 0.35) color.rgb = uReplaceColor * color.a;
+        gl_FragColor = color;
+      }
+    ');
+    shader.setFloatArray('uReplaceColor', [FlxG.random.float(0.2, 0.7), FlxG.random.float(0.2, 0.7), FlxG.random.float(0.2, 0.7)]);
+    return shader;
+  }
+
+  function characterId(normal)
+  {
+    return enabledMods.length > 0 ? 'pinhead' : normal;
+  }
+
+  // Cambia BF y GF conservando su posicion en la lista de dibujo.
+  function swapCharacters()
+  {
+    var bfX = carBattery.x - 119;
+    var y = carBattery.y + 50;
+
+    var newGF = makeCharacter(characterId('gf'), bfX - 166, y);
+    var newBF = makeCharacter(characterId('bf'), bfX, y);
+    gfId = characterId('gf');
+    bfId = characterId('bf');
+
+    replace(gf, newGF);
+    replace(bf, newBF);
+    gf.destroy();
+    bf.destroy();
+    gf = newGF;
+    bf = newBF;
+
+    updateWires();
+  }
+
+  function updateWires()
+  {
+    gfWire.visible = gfId != 'gf';
+    wiresBottom.animation.play(bfId == 'pinhead' ? 'idle-pinhead' : 'idle');
+    wiresTop.animation.play('idle');
+  }
+
+  function buildScene()
+  {
+    var batteryX = boxes[1].x + 475.6;
+    carBattery = new FunkinSprite(batteryX, FlxG.height * 0.11).loadSparrow('ui/mods/carbattery');
+    carBattery.animation.addByPrefix('idle', 'idle', 24, true);
+    carBattery.animation.play('idle');
+    carBattery.animation.pause();
+    carBattery.scale.set(0.75, 0.75);
+    carBattery.updateHitbox();
+
+    gfWire = new FunkinSprite(carBattery.x - 117, carBattery.y - 18).loadSparrow('ui/mods/gfwire');
+    gfWire.animation.addByPrefix('idle', 'idle0', 24, false);
+    gfWire.animation.addByPrefix('shock', 'shock', 24, true);
+    gfWire.animation.play('idle');
+    gfWire.scale.set(0.7, 0.7);
+    gfWire.updateHitbox();
+
+    var bfX = carBattery.x - 119;
+    var y = carBattery.y + 50;
+
+    bgWires = new FunkinSprite(carBattery.x + 75, carBattery.y + 170).loadTexture('ui/mods/bgwires');
+    bgWires.scale.set(0.7, 0.7);
+    bgWires.updateHitbox();
+
+    blackFlash = new FlxSprite(0, 0).makeGraphic(FlxG.width, FlxG.height, 0xFF232327);
+    blackFlash.visible = false;
+
+    gfId = characterId('gf');
+    bfId = characterId('bf');
+    gf = makeCharacter(gfId, bfX - 166, y);
+    bf = makeCharacter(bfId, bfX, y);
+
+    wiresBottom = wires(bfX - 144, y + 446.5, 'ui/mods/foreground-wires-bottom', true);
+    wiresTop = wires(bfX + 257.5, y - 90, 'ui/mods/foreground-wires-top', false);
+
+    smokeBF = smoke(bf);
+    smokeGF = smoke(gf);
+
+    smokeCloud = atlas(carBattery.x - 415, -450, 'ui/mods/smoke-cloud', false, true);
+    smokeCloud.anim.addBySymbol('whole', smokeCloud.getDefaultSymbol(), 24, false);
+    smokeCloud.scale.set(0.75, 0.75);
+    smokeCloud.updateHitbox();
+    smokeCloud.visible = false;
+
+    sparks = atlas(0, 0, 'ui/mods/sparks', true, false);
+    for (i in 1...12)
+      sparks.anim.addByFrameLabel('s' + i, 'spark ' + i, 24, false);
+    sparks.anim.addByFrameLabel('electrocution', 'electrocution', 24, true);
+    sparks.anim.addByFrameLabel('end', 'end', 24, false);
+    sparks.visible = false;
+
+    add(blackFlash);
+    add(bgWires);
+    add(carBattery);
+    add(gfWire);
+    add(gf);
+    add(bf);
+    add(wiresBottom);
+    add(wiresTop);
+    add(smokeBF);
+    add(smokeGF);
+    add(smokeCloud);
+    add(sparks);
+
+    updateWires();
+  }
+
+  // ---------- DESCARGA ----------
+
+  function startShock()
+  {
+    WebMods.showButtons(false);
+    phase = 1;
+    timer = 0;
+    bf.animation.play('electrocuted', true);
+    gf.animation.play('electrocuted', true);
+    carBattery.animation.resume();
+    wiresBottom.animation.play('shock');
+    wiresTop.animation.play('shock');
+    gfWire.visible = true;
+    gfWire.animation.play('shock');
+    sparks.visible = true;
+    sparks.animation.play('electrocution', true);
+    play('modmenu/sparks/electrocution');
+  }
+
+  function blackout()
+  {
+    phase = 2;
+    timer = 0;
+    bf.shader = null;
+    gf.shader = null;
+    bf.setColorTransform(0, 0, 0, 1, 255, 255, 255, 0);
+    gf.setColorTransform(0, 0, 0, 1, 255, 255, 255, 0);
+    blackFlash.visible = true;
+    for (sprite in [carBattery, gfWire, wiresBottom, wiresTop, bgWires, doneButton])
+      sprite.visible = false;
+  }
+
+  function restore()
+  {
+    phase = 3;
+    timer = 0;
+    FlxG.camera.flash(0xFFFFFFFF, 0.08);
+    blackFlash.visible = false;
+
+    var oldBF = bfId;
+    var oldGF = gfId;
+    swapCharacters();
+
+    for (sprite in [carBattery, wiresBottom, wiresTop, bgWires, doneButton])
+      sprite.visible = true;
+
+    if (bfId == 'bf' && oldBF == 'bf')
+    {
+      bf.animation.play('crispy', true);
+      smokeBF.visible = true;
+      wiresBottom.animation.play('end');
+    }
+    if (gfId == 'gf' && oldGF == 'gf')
+    {
+      gf.animation.play('crispy', true);
+      smokeGF.visible = true;
+    }
+
+    smokeCloud.visible = true;
+    smokeCloud.animation.play('whole', true);
+    FlxTween.tween(smokeCloud, {alpha: 0}, 62 / 24);
+    sparks.animation.play('end', true);
+    play('modmenu/smoke-cloud');
+  }
+
+  function leave()
+  {
+    phase = 4;
+    WebMods.showButtons(false);
+    FunkinSound.playMusic('freakyMenu', {startingVolume: 0.7, overrideExisting: true, restartTrack: false, loop: true});
+    FlxG.switchState(new MainMenuState());
+  }
+
+  function applyAndLeave()
+  {
+    if (saveList())
+    {
+      // Recarga los mods antes de volver al menu principal.
+      FlxG.signals.preStateSwitch.addOnce(PolymodHandler.forceReloadAssets);
+    }
+    leave();
+  }
+
+  // Devuelve true si cambio la lista de mods activos o su orden.
+  function saveList()
+  {
+    var enabled = [];
+    var i = enabledMods.length - 1;
+    while (i >= 0)
+    {
+      enabled.push(enabledMods[i].dirName);
+      i--;
+    }
+    var disabled = [];
+    for (mod in disabledMods)
+      disabled.push(mod.dirName);
+
+    var before = [];
+    for (dir in PolymodHandler.loadedModDirs)
+      if (!WebMods.isBuiltIn(dir)) before.push(dir);
+
+    WebMods.saveList(enabled, disabled);
+    return before.join('/') != enabled.join('/');
+  }
+
+  // ---------- BUCLE ----------
+
+  override function update(elapsed)
+  {
+    super.update(elapsed);
+    if (phase == 4) return;
+
+    updateScene(elapsed);
+
+    if (phase == 0)
+    {
+      handleKeys();
+      if (phase == 0) handleTouch(elapsed);
+      return;
+    }
+
+    timer += elapsed;
+    if (phase == 1)
+    {
+      var skip = FlxG.keys.justPressed.ENTER || TouchUtil.justPressed;
+      if (timer >= 81 / 24 || (skip && timer > 0.3)) blackout();
+    }
+    else if (phase == 2)
+    {
+      if (timer >= 2 / 24) restore();
+    }
+    else if (phase == 3)
+    {
+      if (timer >= 0.7 && !crispyPlayed && smokeBF.visible)
+      {
+        crispyPlayed = true;
+        play('modmenu/crispy');
+      }
+      if (timer >= 2.5) applyAndLeave();
+    }
+  }
+
+  function updateScene(elapsed)
+  {
+    if (bf.animation.finished && bf.animation.name == 'crispy') bf.animation.play('crispy-loop');
+    if (gf.animation.finished && gf.animation.name == 'crispy') gf.animation.play('crispy-loop');
+    if (sparks.animation.finished) sparks.visible = false;
+    if (phase != 0) return;
+
+    blink -= elapsed;
+    if (blink <= 0)
+    {
+      blink = FlxG.random.float(2, 6);
+      if (bf.animation.finished) bf.animation.play('idle', true);
+      if (gf.animation.finished) gf.animation.play('idle', true);
+    }
+
+    sparkWait -= elapsed;
+    if (sparkWait <= 0)
+    {
+      sparkWait = FlxG.random.float(6, 20);
+      var n = FlxG.random.int(1, 11);
+      if (n == lastSpark) n = n % 11 + 1;
+      lastSpark = n;
+      sparks.visible = true;
+      sparks.animation.play('s' + n, true);
+      play('modmenu/sparks/spark-' + n);
+    }
+
+    soundWait -= elapsed;
+    if (soundWait <= 0)
+    {
+      soundWait = FlxG.random.float(6, 10);
+      var total = 0;
+      for (name in ambientSounds)
+        total += Std.parseInt(name.split('_')[0]);
+
+      var roll = FlxG.random.int(1, total);
+      for (name in ambientSounds)
+      {
+        roll -= Std.parseInt(name.split('_')[0]);
+        if (roll <= 0)
+        {
+          play('modmenu/' + name);
+          break;
+        }
+      }
+    }
+  }
+
+  function select(col, i)
+  {
+    column = col;
+    index = i;
+    refreshList();
+  }
+
+  function accept()
+  {
+    if (column == 2)
+    {
+      play('cancelMenu');
+      leave();
+    }
+    else if (column == 3) startShock();
+    else
+      moveMod(column, index);
+  }
+
+  function handleKeys()
+  {
+    var keys = FlxG.keys;
+    if (keys.justPressed.ESCAPE || keys.justPressed.BACKSPACE)
+    {
+      play('cancelMenu');
+      leave();
+      return;
+    }
+
+    if (keys.justPressed.R)
+    {
+      loadModLists();
+      refreshList();
+    }
+
+    var up = keys.justPressed.UP || keys.justPressed.W;
+    var down = keys.justPressed.DOWN || keys.justPressed.S;
+    var left = keys.justPressed.LEFT || keys.justPressed.A;
+    var right = keys.justPressed.RIGHT || keys.justPressed.D;
+
+    if (column == 1 && keys.pressed.CONTROL && (up || down))
+    {
+      reorder(index, up ? -1 : 1);
+      return;
+    }
+
+    var moved = up || down || left || right;
+    if (column < 2)
+    {
+      if (up)
+      {
+        if (index > 0) index--;
+        else
+          column = 2;
+      }
+      else if (down)
+      {
+        if (index < countOf(column) - 1) index++;
+        else
+          column = 3;
+      }
+      else if (left || right)
+      {
+        var other = 1 - column;
+        if (countOf(other) > 0) column = other;
+        index = scroll[column];
+      }
+    }
+    else if (moved)
+    {
+      column = countOf(0) > 0 && !right ? 0 : 1;
+      index = 0;
+    }
+
+    if (moved)
+    {
+      play('scrollMenu');
+      refreshList();
+    }
+
+    if (keys.justPressed.ENTER || keys.justPressed.SPACE) accept();
+  }
+
+  function inside(x, y, sprite)
+  {
+    return x >= sprite.x && x <= sprite.x + sprite.width && y >= sprite.y && y <= sprite.y + sprite.height;
+  }
+
+  // Sirve para pantalla tactil y para raton.
+  function handleTouch(elapsed)
+  {
+    if (FlxG.mouse.wheel != 0)
+    {
+      for (col in 0...2)
+      {
+        if (inside(FlxG.mouse.x, FlxG.mouse.y, boxes[col]))
+        {
+          column = 3;
+          scroll[col] -= FlxG.mouse.wheel > 0 ? 1 : -1;
+          refreshList();
+        }
+      }
+    }
+
+    var touch = TouchUtil.touch;
+    if (touch == null)
+    {
+      holding = false;
+      return;
+    }
+
+    if (TouchUtil.justPressed)
+    {
+      holding = true;
+      dragging = false;
+      reordering = false;
+      holdTime = 0;
+      startX = touch.x;
+      startY = touch.y;
+      lastY = touch.y;
+      touchColumn = -1;
+      touchRow = -1;
+
+      for (col in 0...2)
+      {
+        if (inside(touch.x, touch.y, boxes[col]))
+        {
+          touchColumn = col;
+          var r = Math.floor((touch.y - boxes[col].y - 68) / ROW_H);
+          if (r >= 0 && r < ROWS && r + scroll[col] < listOf(col).length) touchRow = r + scroll[col];
+        }
+      }
+      return;
+    }
+
+    if (!holding) return;
+
+    if (TouchUtil.pressed)
+    {
+      holdTime += elapsed;
+      var moved = Math.abs(touch.y - startY) > 14;
+      if (!dragging && !reordering && holdTime > 0.3 && !moved && touchColumn == 1 && touchRow >= 0)
+      {
+        reordering = true;
+        select(1, touchRow);
+      }
+      if (moved && !reordering) dragging = true;
+
+      if (Math.abs(touch.y - lastY) >= ROW_H * 0.7)
+      {
+        var step = touch.y > lastY ? 1 : -1;
+        lastY = touch.y;
+        if (reordering)
+        {
+          if (reorder(touchRow, step)) touchRow += step;
+        }
+        else if (dragging && touchColumn >= 0)
+        {
+          column = 3;
+          scroll[touchColumn] -= step;
+          refreshList();
+        }
+      }
+      return;
+    }
+
+    holding = false;
+    if (dragging || reordering || Math.abs(touch.x - startX) > 30 || Math.abs(touch.y - startY) > 30) return;
+
+    if (inside(touch.x, touch.y, modsBackButton))
+    {
+      column = 2;
+      accept();
+    }
+    else if (inside(touch.x, touch.y, doneButton))
+    {
+      column = 3;
+      refreshList();
+      startShock();
+    }
+    else if (touchRow >= 0) moveMod(touchColumn, touchRow);
+  }
+}
