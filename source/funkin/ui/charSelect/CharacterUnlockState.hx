@@ -13,7 +13,7 @@ import funkin.play.components.HealthIcon;
 import funkin.ui.freeplay.charselect.PlayableCharacter;
 import funkin.data.freeplay.player.PlayerRegistry;
 import funkin.ui.mainmenu.MainMenuState;
-#if mobile
+#if (mobile || WEB_MOBILE)
 import funkin.util.TouchUtil;
 import funkin.util.DeviceUtil;
 #end
@@ -115,7 +115,7 @@ class CharacterUnlockState extends MusicBeatState
   {
     super.update(elapsed);
 
-    if (controls.ACCEPT_P || controls.BACK_P #if mobile || TouchUtil.pressAction() #end && !busy)
+    if (controls.ACCEPT_P || controls.BACK_P #if (mobile || WEB_MOBILE) || TouchUtil.pressAction() #end && !busy)
     {
       busy = true;
       startClose();

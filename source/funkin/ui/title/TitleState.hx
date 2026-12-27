@@ -19,7 +19,7 @@ import funkin.ui.mainmenu.MainMenuState;
 #if FEATURE_NEWGROUNDS
 import funkin.api.newgrounds.Medals;
 #end
-#if mobile
+#if (mobile || WEB_MOBILE)
 import funkin.util.TouchUtil;
 import funkin.util.SwipeUtil;
 #end
@@ -125,10 +125,10 @@ class TitleState extends MusicBeatState
     add(logoBl);
     add(gfDance);
 
-    var titleTextPath:String = 'title-screen-text' #if mobile + '-mobile' #end;
+    var titleTextPath:String = 'title-screen-text' #if (mobile || WEB_MOBILE) + '-mobile' #end;
 
     // On mobile, the text is shifted more to the left to center it properly.
-    titleText = FunkinSprite.createTextureAtlas(#if mobile 50 #else 100 #end + (FullScreenScaleMode.gameCutoutSize.x / 2), FlxG.height * 0.8, titleTextPath, {
+    titleText = FunkinSprite.createTextureAtlas(#if (mobile || WEB_MOBILE) 50 #else 100 #end + (FullScreenScaleMode.gameCutoutSize.x / 2), FlxG.height * 0.8, titleTextPath, {
       cacheOnLoad: true
     });
     titleText.anim.addByFrameLabel('idle', "Idle", 24);
@@ -265,7 +265,7 @@ class TitleState extends MusicBeatState
     if (FlxG.sound.music != null) Conductor.instance.update(FlxG.sound.music.time);
 
     // do controls.PAUSE | controls.ACCEPT instead?
-    var pressedEnter:Bool = FlxG.keys.justPressed.ENTER #if mobile || (TouchUtil.justReleased && !SwipeUtil.justSwipedAny) #end;
+    var pressedEnter:Bool = FlxG.keys.justPressed.ENTER #if (mobile || WEB_MOBILE) || (TouchUtil.justReleased && !SwipeUtil.justSwipedAny) #end;
 
     var gamepad:FlxGamepad = FlxG.gamepads.lastActive;
 
@@ -311,8 +311,8 @@ class TitleState extends MusicBeatState
     }
 
     // TODO: Maybe use the dxdy method for swiping instead.
-    if (controls.UI_LEFT #if mobile || SwipeUtil.justSwipedLeft #end) swagShader.update(-elapsed * 0.1);
-    if (controls.UI_RIGHT #if mobile || SwipeUtil.justSwipedRight #end) swagShader.update(elapsed * 0.1);
+    if (controls.UI_LEFT #if (mobile || WEB_MOBILE) || SwipeUtil.justSwipedLeft #end) swagShader.update(-elapsed * 0.1);
+    if (controls.UI_RIGHT #if (mobile || WEB_MOBILE) || SwipeUtil.justSwipedRight #end) swagShader.update(elapsed * 0.1);
     if (!cheatActive && skippedIntro) cheatCodeShit();
     super.update(elapsed);
   }
@@ -351,10 +351,10 @@ class TitleState extends MusicBeatState
 
   function cheatCodeShit():Void
   {
-    if (controls.NOTE_DOWN_P || controls.UI_DOWN_P #if mobile || SwipeUtil.justSwipedUp #end) codePress(FlxDirectionFlags.DOWN.toInt());
-    if (controls.NOTE_UP_P || controls.UI_UP_P #if mobile || SwipeUtil.justSwipedDown #end) codePress(FlxDirectionFlags.UP.toInt());
-    if (controls.NOTE_LEFT_P || controls.UI_LEFT_P #if mobile || SwipeUtil.justSwipedLeft #end) codePress(FlxDirectionFlags.LEFT.toInt());
-    if (controls.NOTE_RIGHT_P || controls.UI_RIGHT_P #if mobile || SwipeUtil.justSwipedRight #end) codePress(FlxDirectionFlags.RIGHT.toInt());
+    if (controls.NOTE_DOWN_P || controls.UI_DOWN_P #if (mobile || WEB_MOBILE) || SwipeUtil.justSwipedUp #end) codePress(FlxDirectionFlags.DOWN.toInt());
+    if (controls.NOTE_UP_P || controls.UI_UP_P #if (mobile || WEB_MOBILE) || SwipeUtil.justSwipedDown #end) codePress(FlxDirectionFlags.UP.toInt());
+    if (controls.NOTE_LEFT_P || controls.UI_LEFT_P #if (mobile || WEB_MOBILE) || SwipeUtil.justSwipedLeft #end) codePress(FlxDirectionFlags.LEFT.toInt());
+    if (controls.NOTE_RIGHT_P || controls.UI_RIGHT_P #if (mobile || WEB_MOBILE) || SwipeUtil.justSwipedRight #end) codePress(FlxDirectionFlags.RIGHT.toInt());
   }
 
   function codePress(input:Int):Void

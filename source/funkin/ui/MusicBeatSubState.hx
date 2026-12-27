@@ -13,7 +13,7 @@ import funkin.util.SortUtil;
 import funkin.util.WindowUtil;
 import flixel.util.FlxSort;
 import funkin.input.Controls;
-#if mobile
+#if (mobile || WEB_MOBILE)
 import funkin.graphics.FunkinCamera;
 import funkin.mobile.ui.FunkinHitbox;
 import funkin.mobile.input.PreciseInputHandler;
@@ -48,7 +48,7 @@ class MusicBeatSubState extends FlxSubState implements IEventHandler
 
   inline function get_controls():Controls return PlayerSettings.player1.controls;
 
-  #if mobile
+  #if (mobile || WEB_MOBILE)
   public var hitbox:Null<FunkinHitbox>;
   public var backButton:Null<FunkinBackButton>;
   public var camControls:Null<FunkinCamera>;
@@ -126,7 +126,7 @@ class MusicBeatSubState extends FlxSubState implements IEventHandler
   {
     super.destroy();
 
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     if (camControls != null) FlxG.cameras.remove(camControls);
     #end
 

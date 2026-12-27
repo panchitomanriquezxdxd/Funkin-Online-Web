@@ -74,7 +74,7 @@ class Save implements ConsoleClass
 
   public static function getDefaultData():RawSaveData
   {
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     var refreshRate:Int = FlxG.stage.window.displayMode.refreshRate;
     if (refreshRate < 60) refreshRate = 60;
     #end
@@ -97,7 +97,7 @@ class Save implements ConsoleClass
       favoriteSongs: [],
       options: {
         // Reasonable defaults.
-        framerate: #if (mobile && !LOW_END) refreshRate #else 60 #end,
+        framerate: #if ((mobile || WEB_MOBILE) && !LOW_END) refreshRate #else 60 #end,
         naughtyness: true,
         downscroll: false,
         flashingLights: true,
@@ -136,7 +136,7 @@ class Save implements ConsoleClass
           },
         },
       },
-      #if mobile
+      #if (mobile || WEB_MOBILE)
       mobileOptions: {
         // Reasonable defaults.
         screenTimeout: false,
@@ -196,7 +196,7 @@ class Save implements ConsoleClass
     return data.options;
   }
 
-  #if mobile
+  #if (mobile || WEB_MOBILE)
   /**
    * NOTE: Modifications will not be saved without calling `Save.flush()`!
    */
@@ -978,7 +978,7 @@ typedef RawSaveData =
 
   var unlocks:SaveDataUnlocks;
 
-  #if mobile
+  #if (mobile || WEB_MOBILE)
   /**
    * The user's preferences for mobile.
    */
@@ -1251,7 +1251,7 @@ typedef PlayerControlData =
   var gamepad:SaveControlsData;
 }
 
-#if mobile
+#if (mobile || WEB_MOBILE)
 typedef SaveDataMobileOptions =
 {
   /**

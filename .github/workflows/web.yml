@@ -1,0 +1,72 @@
+# Builds the web version (PC + phone). Publishing to GitHub Pages is manual:
+# Actions > Web > Run workflow > publicar. Needs Settings > Pages > Source: "GitHub Actions".
+name: Web
+
+on:
+  push:
+    branches: [main, web-multijugador]
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: 'Publish to GitHub Pages'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - uses: krdlab/setup-haxe@v2
+        with:
+          haxe-version: 4.3.7
+
+      - name: Native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ libx11-dev libxi-dev libxext-dev libxinerama-dev libxrandr-dev libxcursor-dev \
+            libxss-dev libxtst-dev libxfixes-dev libgl1-mesa-dev libglu1-mesa-dev libasound2-dev libpulse-dev \
+            libdbus-1-dev libdrm-dev libgbm-dev libxkbcommon-dev libudev-dev uuid-dev
+
+      - name: Haxe libraries
+        run: |
+          haxelib --never --global git hmm https://github.com/FunkinCrew/hmm funkin-patches
+          haxelib newrepo
+          haxelib --global run hmm install -q
+
+      - name: Build Lime
+        run: |
+          # The pinned Lime is missing this import, which breaks HTML5 builds.
+          font="$(haxelib libpath lime)/src/lime/text/Font.hx"
+          grep -q '^import lime.utils.Log;' "$font" || sed -i 's/^import lime.utils.Assets;/&\nimport lime.utils.Log;/' "$font"
+          (cd "$(haxelib libpath lime)" && git submodule update --init --recursive --depth 1)
+          (cd "$(haxelib libpath hxcpp)/tools/hxcpp" && haxe compile.hxml)
+          haxelib run lime rebuild linux
+
+      - name: Build web
+        run: scripts/web/build-web.sh -DNO_FEATURE_NEWGROUNDS
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: export/release/html5/bin
+
+  publish:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publicar }}
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

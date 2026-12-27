@@ -198,6 +198,11 @@ class PolymodHandler
       }
     }
 
+    #if html5
+    // After `Polymod.init`, which clears the scripted classes.
+    if (dirs.indexOf('FNFOnline') != -1) registerBuiltInWebScripts();
+    #end
+
     loadedModIds = [];
     loadedModDirs = [];
     for (mod in loadedModList)
@@ -248,11 +253,47 @@ class PolymodHandler
   static function buildFileSystem():polymod.fs.ZipFileSystem
   {
     polymod.Polymod.onError = PolymodErrorHandler.onPolymodError;
-    return new ZipFileSystem({
+    var fileSystem = new ZipFileSystem({
       modRoot: MOD_FOLDER,
       autoScan: true
     });
+    #if html5
+    addBuiltInWebMods(fileSystem);
+    #end
+    return fileSystem;
   }
+
+  #if html5
+  /**
+   * Polymod's asynchronous script loading (used on web) never picks up scripts that only exist
+   * in the in-memory file system, so the bundled mod scripts are registered directly.
+   * They skip Polymod's import validation, so they must `extend` classes by their full name.
+   */
+  static function registerBuiltInWebScripts():Void
+  {
+    for (name in haxe.Resource.listNames())
+    {
+      if (!StringTools.startsWith(name, 'webmod:') || !StringTools.endsWith(name, '.hxc')) continue;
+      @:privateAccess
+      polymod.hscript._internal.PolymodScriptClass.registerScriptClassByString(haxe.Resource.getString(name));
+    }
+  }
+
+  /**
+   * The browser has no mods folder, so mods bundled with the web build (as Haxe resources,
+   * see `project.hxp`) are copied into Polymod's in-memory file system.
+   */
+  static function addBuiltInWebMods(fileSystem:ZipFileSystem):Void
+  {
+    final prefix:String = 'webmod:';
+    for (name in haxe.Resource.listNames())
+    {
+      if (!StringTools.startsWith(name, prefix)) continue;
+      final data = haxe.Resource.getBytes(name);
+      if (data != null) fileSystem.addFileBytes('$MOD_FOLDER/${name.substr(prefix.length)}', data);
+    }
+  }
+  #end
 
   static function buildImports():Void
   {

@@ -69,7 +69,7 @@ import funkin.util.SerializerUtil;
 import funkin.util.HapticUtil;
 import funkin.util.GRhythmUtil;
 import haxe.Int64;
-#if mobile
+#if (mobile || WEB_MOBILE)
 import funkin.util.TouchUtil;
 import funkin.mobile.ui.FunkinHitbox;
 import funkin.mobile.input.ControlsHandler;
@@ -637,7 +637,7 @@ class PlayState extends MusicBeatSubState
 
   public var isSongEnd:Bool = false;
 
-  #if mobile
+  #if (mobile || WEB_MOBILE)
   /**
    * The pause button for the game, only appears in Mobile targets.
    */
@@ -815,7 +815,7 @@ class PlayState extends MusicBeatSubState
     comboPopUps = new PopUpStuff(noteStyle);
 
     // Pause sprites
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     pauseButton = FunkinSprite.createSparrow(0, 0, "pauseButton");
     pauseCircle = FunkinSprite.create(0, 0, 'pauseCircle');
     #end
@@ -835,14 +835,14 @@ class PlayState extends MusicBeatSubState
       trace('WARNING: PlayState instance already exists. This should not happen.');
     }
     instance = this;
-    #if !mobile
+    #if !(mobile || WEB_MOBILE)
     // TODO: Figure out how to do the flair for charting mode!! I can't figure it out for the love of god. -Zack
     if (!isChartingMode) FlxG.autoPause = false;
     #end
 
     if (!assertChartExists()) return;
 
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     // Force allowScreenTimeout to be disabled
     lime.system.System.allowScreenTimeout = false;
     #end
@@ -897,7 +897,7 @@ class PlayState extends MusicBeatSubState
     initStrumlines();
     initPopups();
 
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     if (!ControlsHandler.hasExternalInputDevice)
     {
       // Initialize the hitbox for mobile controls
@@ -949,7 +949,7 @@ class PlayState extends MusicBeatSubState
     startCountdown();
 
     // Create the pause button.
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     initPauseSprites();
     #end
 
@@ -976,7 +976,7 @@ class PlayState extends MusicBeatSubState
 
   public function togglePauseButton(visible:Bool = false):Void
   {
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     pauseCircle.alpha = visible ? 0.1 : 0;
     pauseButton.alpha = visible ? 1 : 0;
     #end
@@ -1191,7 +1191,7 @@ class PlayState extends MusicBeatSubState
     var pauseButtonCheck:Bool = false;
     var androidPause:Bool = false;
     // So the player wouldn't miss when pressing the pause button
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     pauseButtonCheck = TouchUtil.pressAction(pauseButton);
     #end
 
@@ -1202,7 +1202,7 @@ class PlayState extends MusicBeatSubState
     // Attempt to pause the game.
     if ((controls.PAUSE_P || androidPause || pauseButtonCheck)) pause();
 
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     if (justUnpaused)
     {
       tweenPauseButtonIn();
@@ -1331,13 +1331,13 @@ class PlayState extends MusicBeatSubState
     // Moving notes into position is now done by Strumline.update().
     if (!isInCutscene) processNotes(elapsed);
 
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     if ((VideoCutscene.isPlaying() || isInCutscene) && !pauseButton.visible) pauseButton.visible = true;
     pauseCircle.visible = pauseButton.visible;
     #end
 
     justUnpaused = false;
-    #if !mobile
+    #if !(mobile || WEB_MOBILE)
     if (Preferences.autoPause) FlxG.autoPause = !mayPauseGame;
     #end
   }
@@ -1415,7 +1415,7 @@ class PlayState extends MusicBeatSubState
 
   function preparePauseUI():Void
   {
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     FlxTween.cancelTweensOf(pauseButton);
     FlxTween.cancelTweensOf(pauseCircle);
     pauseButton.alpha = 0;
@@ -1733,7 +1733,7 @@ class PlayState extends MusicBeatSubState
      */
   override public function onFocus():Void
   {
-    if (VideoCutscene.isPlaying() #if !mobile && Preferences.autoPause #end && isGamePaused) VideoCutscene.pauseVideo();
+    if (VideoCutscene.isPlaying() #if !(mobile || WEB_MOBILE) && Preferences.autoPause #end && isGamePaused) VideoCutscene.pauseVideo();
     #if html5
     else if (Preferences.autoPause) VideoCutscene.resumeVideo();
     #end
@@ -1792,7 +1792,7 @@ class PlayState extends MusicBeatSubState
     #end
 
     // if else if else if else if else if else AAAAAAAAAAAAAAAAAAAAAAA
-    if (!isGamePaused #if !mobile && Preferences.autoPause #end)
+    if (!isGamePaused #if !(mobile || WEB_MOBILE) && Preferences.autoPause #end)
     {
       if (currentConversation != null)
       {
@@ -1931,12 +1931,12 @@ class PlayState extends MusicBeatSubState
   {
     performCleanup();
 
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     // Syncing allowScreenTimeout with Preferences option.
     lime.system.System.allowScreenTimeout = Preferences.screenTimeout;
     #end
 
-    #if !mobile
+    #if !(mobile || WEB_MOBILE)
     FlxG.autoPause = Preferences.autoPause;
     #end
 
@@ -1988,7 +1988,7 @@ class PlayState extends MusicBeatSubState
      */
   function initHealthBar():Void
   {
-    final isDownscroll:Bool = #if mobile (Preferences.controlsScheme == FunkinHitboxControlSchemes.Arrows
+    final isDownscroll:Bool = #if (mobile || WEB_MOBILE) (Preferences.controlsScheme == FunkinHitboxControlSchemes.Arrows
       && !ControlsHandler.hasExternalInputDevice)
       || #end Preferences.downscroll;
 
@@ -2028,7 +2028,7 @@ class PlayState extends MusicBeatSubState
     // Create subtitles if they are enabled.
     if (Preferences.subtitles)
     {
-      final isDownscroll:Bool = #if mobile (Preferences.controlsScheme == FunkinHitboxControlSchemes.Arrows
+      final isDownscroll:Bool = #if (mobile || WEB_MOBILE) (Preferences.controlsScheme == FunkinHitboxControlSchemes.Arrows
         && !ControlsHandler.hasExternalInputDevice)
         || #end Preferences.downscroll;
 
@@ -2263,7 +2263,7 @@ class PlayState extends MusicBeatSubState
     opponentStrumline.zIndex = 1000;
     opponentStrumline.cameras = [camHUD];
 
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     if (Preferences.controlsScheme == FunkinHitboxControlSchemes.Arrows && !ControlsHandler.hasExternalInputDevice)
     {
       initNoteHitbox();
@@ -2277,7 +2277,7 @@ class PlayState extends MusicBeatSubState
   /**
      * Configures the position of strumline for the default control scheme
      */
-  #if mobile
+  #if (mobile || WEB_MOBILE)
   function initNoteHitbox()
   {
     final amplification:Float = (FlxG.width / FlxG.height) / (FlxG.initialWidth / FlxG.initialHeight);
@@ -2635,7 +2635,7 @@ class PlayState extends MusicBeatSubState
   {
     startingSong = false;
 
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     if (hitbox != null) hitbox.visible = true;
     #end
 
@@ -3396,14 +3396,14 @@ class PlayState extends MusicBeatSubState
     androidPause = FlxG.android.justPressed.BACK;
     #end
 
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     pauseButtonCheck = TouchUtil.overlapsComplex(pauseButton);
     #end
 
     if (currentConversation != null)
     {
       // Pause/unpause may conflict with advancing the conversation!
-      if ((controls.CUTSCENE_ADVANCE #if mobile || (!pauseButtonCheck && TouchUtil.justPressed) #end) && !justUnpaused)
+      if ((controls.CUTSCENE_ADVANCE #if (mobile || WEB_MOBILE) || (!pauseButtonCheck && TouchUtil.justPressed) #end) && !justUnpaused)
       {
         currentConversation.advanceConversation();
       }
@@ -3447,7 +3447,7 @@ class PlayState extends MusicBeatSubState
     // Prevent ghost misses while the song is ending.
     disableKeys = true;
 
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     // Hide the buttons while the song is ending.
     if (hitbox != null) hitbox.visible = false;
     pauseButton.visible = false;

@@ -271,7 +271,7 @@ class InitState extends FlxState
       funkin.util.plugins.VolumePlugin.initialize();
       #end
       funkin.util.plugins.WatchPlugin.initialize();
-      #if mobile
+      #if (mobile || WEB_MOBILE)
       funkin.util.plugins.TouchPointerPlugin.initialize();
       funkin.mobile.input.ControlsHandler.initInputTrackers();
       #end

@@ -1,0 +1,13 @@
+{
+  "title": "FNF Online",
+  "description": "Play songs against other people online. Adds an ONLINE button to the main menu.",
+  "contributors": [
+    {
+      "name": "FNF Online team",
+      "role": "Creator"
+    }
+  ],
+  "api_version": "0.8.0",
+  "mod_version": "1.3.0",
+  "license": "Apache-2.0"
+}

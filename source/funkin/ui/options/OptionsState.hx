@@ -23,7 +23,7 @@ import funkin.api.newgrounds.NewgroundsClient;
 #if FEATURE_DEBUG_MENU
 import funkin.ui.debug.DebugMenuSubState;
 #end
-#if mobile
+#if (mobile || WEB_MOBILE)
 import funkin.util.TouchUtil;
 import funkin.mobile.ui.FunkinBackButton;
 import funkin.mobile.input.ControlsHandler;
@@ -98,7 +98,7 @@ class OptionsState extends MusicBeatState
     else
     {
       // No need to show Options page
-      #if mobile
+      #if (mobile || WEB_MOBILE)
       preferences.onExit.add(exitToMainMenu);
       optionsCodex.setPage(Preferences);
       #else
@@ -108,7 +108,7 @@ class OptionsState extends MusicBeatState
     }
 
     super.create();
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     addHitbox();
     hitbox.visible = false;
     #end
@@ -176,7 +176,7 @@ class OptionsMenu extends Page<OptionsMenuPageName>
 
     createItem('PREFERENCES', function() codex.switchPage(Preferences));
     createItem('GRAPHICS', function() codex.switchPage(Graphics));
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     if (ControlsHandler.hasExternalInputDevice)
     #end
     createItem('CONTROLS', function() codex.switchPage(Controls));

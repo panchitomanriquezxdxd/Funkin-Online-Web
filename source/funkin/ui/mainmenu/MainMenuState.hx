@@ -41,7 +41,7 @@ import funkin.api.discord.DiscordClient;
 #if FEATURE_NEWGROUNDS
 import funkin.api.newgrounds.NewgroundsClient;
 #end
-#if mobile
+#if (mobile || WEB_MOBILE)
 import funkin.mobile.input.ControlsHandler;
 import funkin.mobile.util.InAppPurchasesUtil;
 #end
@@ -53,7 +53,7 @@ class MainMenuState extends MusicBeatState
   var bg:Null<FlxSprite>;
   var magenta:FlxSprite;
   var camFollow:FlxObject;
-  #if mobile
+  #if (mobile || WEB_MOBILE)
   var gyroPan:Null<FlxPoint>;
   #end
   var overrideMusic:Bool = false;
@@ -116,7 +116,7 @@ class MainMenuState extends MusicBeatState
     persistentDraw = true;
 
     bg = new FlxSprite(Paths.image('menuBG'));
-    bg.scrollFactor.x = #if !mobile 0 #else 0.17 #end; // we want a lil x scroll on mobile
+    bg.scrollFactor.x = #if !(mobile || WEB_MOBILE) 0 #else 0.17 #end; // we want a lil x scroll on mobile
     bg.scrollFactor.y = 0.17;
     bg.setGraphicSize(Std.int(FlxG.width * 1.2));
     bg.updateHitbox();
@@ -211,7 +211,7 @@ class MainMenuState extends MusicBeatState
       });
     }
 
-    if (#if mobile ControlsHandler.usingExternalInputDevice #else true #end)
+    if (#if (mobile || WEB_MOBILE) ControlsHandler.usingExternalInputDevice #else true #end)
     {
       createMenuItem('options', 'mainmenu/options', function()
       {
@@ -232,7 +232,7 @@ class MainMenuState extends MusicBeatState
     {
       menuItem.x = FlxG.width / 2;
       menuItem.y = top + spacing * index;
-      menuItem.scrollFactor.x = #if !mobile 0.0 #else 0.4 #end; // we want a lil scroll on mobile, for the cute gyro effect
+      menuItem.scrollFactor.x = #if !(mobile || WEB_MOBILE) 0.0 #else 0.4 #end; // we want a lil scroll on mobile, for the cute gyro effect
       // This one affects how much the menu items move when you scroll between them.
       menuItem.scrollFactor.y = 0.4;
 
@@ -282,7 +282,7 @@ class MainMenuState extends MusicBeatState
 
     // FlxG.camera.setScrollBounds(bg.x, bg.x + bg.width, bg.y, bg.y + bg.height * 1.2);
 
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     gyroPan = new FlxPoint();
 
     camFollow.y = bg.getGraphicMidpoint().y;
@@ -397,7 +397,7 @@ class MainMenuState extends MusicBeatState
 
   function onMenuItemChange(selected:MenuListItem)
   {
-    if (#if mobile ControlsHandler.usingExternalInputDevice #else true #end) camFollow.setPosition(selected.getGraphicMidpoint().x,
+    if (#if (mobile || WEB_MOBILE) ControlsHandler.usingExternalInputDevice #else true #end) camFollow.setPosition(selected.getGraphicMidpoint().x,
       selected.getGraphicMidpoint().y);
   }
 
@@ -444,7 +444,7 @@ class MainMenuState extends MusicBeatState
         item.visible = false;
     });
 
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     if (optionsButton != null) FlxTween.tween(optionsButton, {alpha: 0}, fadeOutDuration, {ease: FlxEase.quadOut});
     if (backButton != null) FlxTween.tween(backButton, {alpha: 0}, fadeOutDuration, {ease: FlxEase.quadOut});
     #end
@@ -462,7 +462,7 @@ class MainMenuState extends MusicBeatState
 
     Conductor.instance.update();
 
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     if (gyroPan != null && bg != null && !ControlsHandler.usingExternalInputDevice)
     {
       gyroPan.add(FlxG.gyroscope.pitch * -1.25, FlxG.gyroscope.roll * -1.25);
@@ -485,7 +485,7 @@ class MainMenuState extends MusicBeatState
 
     if (menuItems != null) menuItems.busy = !canInteract;
 
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     if (optionsButton != null)
     {
       optionsButton.active = canInteract || optionsButton.confirming;

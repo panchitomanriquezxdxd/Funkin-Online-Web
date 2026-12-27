@@ -1,6 +1,6 @@
 package funkin;
 
-#if mobile
+#if (mobile || WEB_MOBILE)
 import funkin.mobile.ui.FunkinHitbox;
 import funkin.mobile.util.InAppPurchasesUtil;
 #end
@@ -29,7 +29,7 @@ class Preferences
   {
     #if web
     return 60;
-    #elseif mobile
+    #elseif (mobile || WEB_MOBILE)
     var refreshRate:Int = FlxG.stage.window.displayMode.refreshRate;
 
     if (refreshRate < 60) refreshRate = 60;
@@ -44,7 +44,7 @@ class Preferences
   {
     #if web
     return 60;
-    #elseif mobile
+    #elseif (mobile || WEB_MOBILE)
     var refreshRate:Int = FlxG.stage.window.displayMode.refreshRate;
 
     if (refreshRate < 60) refreshRate = 60;
@@ -100,7 +100,7 @@ class Preferences
 
   static function get_downscroll():Bool
   {
-    return Save?.instance?.options?.downscroll #if mobile ?? true #else ?? false #end;
+    return Save?.instance?.options?.downscroll #if (mobile || WEB_MOBILE) ?? true #else ?? false #end;
   }
 
   static function set_downscroll(value:Bool):Bool
@@ -269,7 +269,7 @@ class Preferences
 
   static function get_autoPause():Bool
   {
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     return false;
     #else
     return Save?.instance?.options?.autoPause ?? true;
@@ -278,7 +278,7 @@ class Preferences
 
   static function set_autoPause(value:Bool):Bool
   {
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     return false;
     #else
     if (value != Save.instance.options.autoPause) FlxG.autoPause = value;
@@ -337,7 +337,7 @@ class Preferences
 
   static function get_vsyncMode():lime.ui.WindowVSyncMode
   {
-    #if (mobile || web)
+    #if ((mobile || WEB_MOBILE) || web)
     return lime.ui.WindowVSyncMode.OFF;
     #else
     var value = Save?.instance?.options?.vsyncMode ?? 'Off';
@@ -358,7 +358,7 @@ class Preferences
 
   static function set_vsyncMode(value:lime.ui.WindowVSyncMode):lime.ui.WindowVSyncMode
   {
-    #if (mobile || web)
+    #if ((mobile || WEB_MOBILE) || web)
     return lime.ui.WindowVSyncMode.OFF;
     #else
     var string;
@@ -388,7 +388,7 @@ class Preferences
 
   static function get_unlockedFramerate():Bool
   {
-    #if (mobile || web)
+    #if ((mobile || WEB_MOBILE) || web)
     return false;
     #else
     return Save?.instance?.options?.unlockedFramerate ?? false;
@@ -397,7 +397,7 @@ class Preferences
 
   static function set_unlockedFramerate(value:Bool):Bool
   {
-    #if (mobile || web)
+    #if ((mobile || WEB_MOBILE) || web)
     return false;
     #else
     if (value != Save.instance.options.unlockedFramerate)
@@ -573,7 +573,7 @@ class Preferences
 
     toggleFramerateCap(Preferences.unlockedFramerate);
 
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     // Apply the allowScreenTimeout setting.
     lime.system.System.allowScreenTimeout = Preferences.screenTimeout;
     #end
@@ -581,7 +581,7 @@ class Preferences
 
   static function toggleFramerateCap(unlocked:Bool):Void
   {
-    #if !(mobile || web)
+    #if !((mobile || WEB_MOBILE) || web)
     FlxG.drawFramerate = unlocked ? 0 : framerate;
     FlxG.updateFramerate = unlocked ? 0 : framerate;
     #end
@@ -624,7 +624,7 @@ class Preferences
     return value;
   }
 
-  #if mobile
+  #if (mobile || WEB_MOBILE)
   /**
    * If enabled, device will be able to sleep on its own.
    * @default `false`

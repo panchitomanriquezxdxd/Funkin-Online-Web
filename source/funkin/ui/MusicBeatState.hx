@@ -15,7 +15,7 @@ import funkin.util.SortUtil;
 import funkin.util.WindowUtil;
 import funkin.input.Controls;
 import funkin.ui.FullScreenScaleMode;
-#if mobile
+#if (mobile || WEB_MOBILE)
 import funkin.graphics.FunkinCamera;
 import funkin.mobile.ui.FunkinHitbox;
 import funkin.mobile.input.PreciseInputHandler;
@@ -67,7 +67,7 @@ class MusicBeatState extends FlxTransitionableState implements IEventHandler
     subStateClosed.add(onCloseSubStateComplete);
   }
 
-  #if mobile
+  #if (mobile || WEB_MOBILE)
   public var hitbox:Null<FunkinHitbox>;
   public var backButton:Null<FunkinBackButton>;
   public var optionsButton:Null<FunkinOptionsButton>;
@@ -149,7 +149,7 @@ class MusicBeatState extends FlxTransitionableState implements IEventHandler
   {
     super.destroy();
 
-    #if mobile
+    #if (mobile || WEB_MOBILE)
     if (camControls != null) FlxG.cameras.remove(camControls);
     #end
 

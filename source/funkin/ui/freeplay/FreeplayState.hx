@@ -2578,7 +2578,7 @@ class FreeplayState extends MusicBeatSubState
     uiStateMachine.transition(Exiting);
     var instrumentalChoices:Array<String> = ['default', 'random'];
 
-    #if !mobile
+    #if !(mobile || WEB_MOBILE)
     instSelectMenu = new CapsuleOptionsMenu(this, randomCapsule.targetPos.x + 175, randomCapsule.targetPos.y + 115, instrumentalChoices);
     instSelectMenu.cameras = [funnyCam];
     instSelectMenu.zIndex = 10000;
@@ -2680,7 +2680,7 @@ class FreeplayState extends MusicBeatSubState
     var altInstrumentalIds:Array<String> = targetSong.listAltInstrumentalIds(targetDifficultyId,
       targetDifficulty?.variation ?? Constants.DEFAULT_VARIATION) ?? [];
 
-    #if !mobile
+    #if !(mobile || WEB_MOBILE)
     if (altInstrumentalIds.length > 0)
     {
       var instrumentalIds = [baseInstrumentalId].concat(altInstrumentalIds);
